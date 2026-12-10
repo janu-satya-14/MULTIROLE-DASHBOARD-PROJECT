@@ -4,16 +4,13 @@ from supabase import create_client
 import uuid
 import pandas as pd
 
-
-SUPABASE_URL="https://cwldtamjpllnroswopet.supabase.co"
-SUPABASE_PUBLISHABLE_KEY="sb_publishable_bclRdVJNexRxr6vGK_IVlQ_MODS10RN"
+SUPABASE_URL=""
+SUPABASE_PUBLISHABLE_KEY=""
 
 sup_obj = create_client(
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
 )
-
-
 if "status" not in st.session_state or st.session_state["status"] == False:
     st.warning("Please Login First")
     st.stop()
@@ -177,39 +174,29 @@ def AddStudent():
                     ).remove([file_name])
 
                     st.error("Unable to Add Student")
-
-
 # Update Student Dialog
-
 @st.dialog("Update Student")
 def UpdateStudent():
-
     student_options = {
         student["student_name"] + " - " + student["id"][:8]: student
         for student in students_data
     }
-
     selected_student_name = st.selectbox(
         "Select Student",
         list(student_options.keys())
     )
-
     selected_student = student_options[
         selected_student_name
     ]
-
     with st.form("UpdateStudentForm"):
-
         student_name = st.text_input(
             "Student Name",
             value=selected_student["student_name"]
         )
-
         student_course = st.text_input(
             "Student Course",
             value=selected_student["student_course"]
         )
-
         student_trainer_name = st.selectbox(
             "Select Trainer",
             trainer_names,
@@ -221,14 +208,11 @@ def UpdateStudent():
                 else 0
             )
         )
-
         student_resume = st.file_uploader(
             "Upload New Resume (Optional)",
             type=["pdf", "doc", "docx"]
         )
-
         update_btn = st.form_submit_button("Update")
-
         if update_btn:
 
             payload = {
@@ -237,9 +221,7 @@ def UpdateStudent():
                 "student_trainer_name": student_trainer_name,
                 "created_by": trainer_id
             }
-
             new_file_name = None
-
             if student_resume is not None:
 
                 new_file_name = (
@@ -248,21 +230,17 @@ def UpdateStudent():
                     + "_"
                     + student_resume.name
                 )
-
                 sup_obj.storage.from_(
                     "student_resumes"
                 ).upload(
                     new_file_name,
                     student_resume.getvalue()
                 )
-
                 payload["student_resume_path"] = new_file_name
-
             res_from_be = requests.put(
                 f"http://127.0.0.1:8000/update_student/{selected_student['id']}",
                 json=payload
             )
-
             if res_from_be.status_code == 200:
 
                 if new_file_name and selected_student["student_resume_path"]:
@@ -272,13 +250,10 @@ def UpdateStudent():
                     ).remove(
                         [selected_student["student_resume_path"]]
                     )
-
                 st.session_state["student_msg"] = (
                     "Successfully Updated Student!"
                 )
-
                 st.rerun()
-
             else:
 
                 if new_file_name:
@@ -287,31 +262,24 @@ def UpdateStudent():
                     ).remove([new_file_name])
 
                 st.error("Unable to Update Student")
-
-
 # Delete Student Dialog
 
 @st.dialog("Delete Student")
 def DeleteStudent():
-
     student_options = {
         student["student_name"] + " - " + student["id"][:8]: student
         for student in students_data
     }
-
     selected_student_name = st.selectbox(
         "Select Student",
         list(student_options.keys())
     )
-
     selected_student = student_options[
         selected_student_name
     ]
-
     st.warning(
         "Are you sure you want to delete this student?"
     )
-
     delete_btn = st.button("Delete")
 
     if delete_btn:
@@ -319,56 +287,37 @@ def DeleteStudent():
         res_from_be = requests.delete(
             f"http://127.0.0.1:8000/delete_student/{selected_student['id']}/{trainer_id}"
         )
-
         if res_from_be.status_code == 200:
-
+            
             st.session_state["student_msg"] = (
                 "Successfully Deleted Student!"
             )
-
             st.rerun()
-
         else:
-
             st.error("Unable to Delete Student")
-
-
 # Three Buttons
-
 col1, col2, col3 = st.columns(3)
-
 
 with col1:
 
     if st.button("Add Student", use_container_width=True):
-
         if len(trainer_names) == 0:
             st.warning("No trainers found")
-
         else:
             AddStudent()
-
-
 with col2:
 
     if st.button("Update Student", use_container_width=True):
-
         if len(students_data) == 0:
             st.warning("No students available to update")
-
         elif len(trainer_names) == 0:
             st.warning("No trainers found")
-
         else:
             UpdateStudent()
-
-
 with col3:
-
+    
     if st.button("Delete Student", use_container_width=True):
-
         if len(students_data) == 0:
             st.warning("No students available to delete")
-
         else:
             DeleteStudent()
