@@ -3,37 +3,26 @@ from supabase import create_client
 import requests
 import uuid
 
-SUPABASE_URL="https://cwldtamjpllnroswopet.supabase.co"
-SUPABASE_PUBLISHABLE_KEY="sb_publishable_bclRdVJNexRxr6vGK_IVlQ_MODS10RN"
+SUPABASE_URL=""
+SUPABASE_PUBLISHABLE_KEY=""
 
 sup_obj = create_client(
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
 )
 
-
 st.title("Trainer Profile")
 
-
-# --------------------------------
 # CHECK LOGIN
-# --------------------------------
-
 if not st.session_state.get("status", False):
 
     st.warning("Please login first")
     st.stop()
-
 if st.session_state.get("role") != "Trainer":
-
     st.warning("Access denied")
     st.stop()
 
-
-# --------------------------------
 # FETCH TRAINER PROFILE
-# --------------------------------
-
 matched_profile_row = sup_obj.table(
     "trainer_profile"
 ).select("*").eq(
@@ -41,60 +30,42 @@ matched_profile_row = sup_obj.table(
     st.session_state["id"]
 ).execute()
 
-
-# --------------------------------
 # CREATE PROFILE
-# --------------------------------
-
 @st.dialog("Create Trainer Profile")
 def CreateProfile():
-
     st.subheader("Trainer Profile Form")
-
     spec = st.text_input(
         "Specialization",
         placeholder="Enter Specialization"
     )
-
     exp = st.number_input(
         "Experience",
         min_value=0,
         step=1
     )
-
     l_url = st.text_input(
         "LinkedIn URL",
         placeholder="Enter LinkedIn URL"
     )
-
     pic = st.file_uploader(
         "Profile Picture",
         type=["jpg", "jpeg", "png"]
     )
-
     btn = st.button("Create")
 
     if btn:
-
         if not spec.strip() or not l_url.strip() or pic is None:
-
             st.error("Please fill all fields and upload a picture")
-
         else:
-
             try:
-
                 file_name = "trainer_profile_pics/" + str(uuid.uuid4()) + "_" + pic.name
-
                 sup_obj.storage.from_("profiles").upload(
                     file_name,
                     pic.getvalue()
                 )
-
                 img_url = sup_obj.storage.from_(
                     "profiles"
                 ).get_public_url(file_name)
-
                 payload = {
                     "trainer_spec": spec,
                     "trainer_exp": int(exp),
@@ -102,57 +73,38 @@ def CreateProfile():
                     "user_id": st.session_state["id"],
                     "profile_img_url": img_url
                 }
-
                 res = requests.post(
                     "http://127.0.0.1:8000/trainer_profiles_create",
                     json=payload
                 )
-
                 if res.status_code == 200:
-
                     st.success("Profile created successfully!")
-
                     st.rerun()
-
                 else:
-
                     st.error(res.json().get("detail", "Profile creation failed"))
-
             except Exception as e:
-
                 st.error(f"Error: {e}")
 
-
-# --------------------------------
 # UPDATE PROFILE
-# --------------------------------
-
 @st.dialog("Update Trainer Profile")
 def UpdateProfile(incoming_logged_in_trainer_id_for_update_profile):
-
     profile_data = matched_profile_row.data[0]
-
     st.subheader("Update Trainer Profile")
-
     spec = st.text_input(
         "Specialization",
         value=profile_data["trainer_spec"]
     )
-
     exp = st.number_input(
         "Experience",
         min_value=0,
         value=profile_data["trainer_exp"],
         step=1
     )
-
     l_url = st.text_input(
         "LinkedIn URL",
         value=profile_data["trainer_linked_url"]
     )
-
     # Display existing picture
-
     if profile_data["profile_img_url"]:
 
         st.image(
@@ -169,15 +121,10 @@ def UpdateProfile(incoming_logged_in_trainer_id_for_update_profile):
     btn = st.button("Update")
 
     if btn:
-
         if not spec.strip() or not l_url.strip():
-
             st.error("Please fill all fields")
-
         else:
-
             try:
-
                 existing_img_url = profile_data["profile_img_url"]
 
                 new_trainer_profile_image_url = existing_img_url
@@ -190,7 +137,6 @@ def UpdateProfile(incoming_logged_in_trainer_id_for_update_profile):
                         file_name,
                         pic.getvalue()
                     )
-
                     new_trainer_profile_image_url = sup_obj.storage.from_(
                         "profiles"
                     ).get_public_url(file_name)
@@ -232,10 +178,7 @@ def UpdateProfile(incoming_logged_in_trainer_id_for_update_profile):
 
                 st.error(f"Error: {e}")
 
-
-# --------------------------------
 # DELETE TRAINER ACCOUNT
-# --------------------------------
 @st.dialog("Delete Trainer Profile")
 def DeleteProfile():
 
@@ -270,10 +213,7 @@ def DeleteProfile():
 
             st.error(f"Error: {e}")
 
-# --------------------------------
 # DISPLAY PROFILE DETAILS
-# --------------------------------
-
 if len(matched_profile_row.data) == 0:
 
     st.write("No profile details found")
